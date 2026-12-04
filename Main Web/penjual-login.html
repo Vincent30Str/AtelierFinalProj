@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seller Login - Atelier</title>
+  <link rel="stylesheet" href="penjual-login.css">
+</head>
+<body>
+  <div class="login-container">
+    <h1><u>ATELIER</u></h1>
+    <p class="seller-tag">Seller login</p>
+
+    <form onsubmit="handleSellerLogin(event)">
+      <label>Seller email *</label>
+      <input type="text" id="sellerEmail" placeholder="Enter your seller email" required>
+
+      <label>Password *</label>
+      <input type="password" id="sellerPassword" placeholder="Enter your password" required>
+
+      <p id="loginError" class="login-error" role="alert" hidden></p>
+
+      <div class="extra-options">
+        <a href="#">Forgot password?</a>
+        <label><input type="checkbox" id="rememberSeller"> Remember me</label>
+      </div>
+
+      <p>Not yet have an Account? <a href="register.html">Register</a></p>
+
+      <button type="submit">Login as seller</button>
+    </form>
+
+    <p class="switch-role">Shopping instead? <a href="login.html">Login as customer</a></p>
+  </div>
+
+  <script>
+    // Restore the remembered email, if any
+    var savedSeller = localStorage.getItem("atelier_seller_email");
+    if (savedSeller) {
+      document.getElementById("sellerEmail").value = savedSeller;
+      document.getElementById("rememberSeller").checked = true;
+    }
+
+    function handleSellerLogin(event) {
+      event.preventDefault();
+
+      var email = document.getElementById("sellerEmail").value.trim();
+      var password = document.getElementById("sellerPassword").value;
+      var remember = document.getElementById("rememberSeller").checked;
+      var error = document.getElementById("loginError");
+
+      // Basic check only (demo). Replace with real seller verification later.
+      if (password.length < 4) {
+        error.textContent = "Password must be at least 4 characters.";
+        error.hidden = false;
+        return;
+      }
+      error.hidden = true;
+
+      // Same keys as login.html, so the rest of the site recognises the seller
+      localStorage.setItem("atelier_user_role", "seller");
+      localStorage.setItem("atelier_user_email", email);
+      localStorage.setItem("atelier_seller_email", remember ? email : "");
+
+      // Same destination login.html uses for sellers
+      window.location.href = "login.html";
+    }
+  </script>
+</body>
+</html>

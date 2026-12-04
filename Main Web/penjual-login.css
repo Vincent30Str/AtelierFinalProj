@@ -1,0 +1,166 @@
+/* Seller login page.
+   Styles copied from the look of login.html (gold on black, Times New Roman),
+   so this page works on its own without depending on another CSS file. */
+
+body {
+    margin: 0;
+    background-image: url("golqi.jpg");
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    background-size: cover;
+    background-color: #111;
+    font-family: 'Times New Roman', serif;
+}
+
+.login-container {
+    width: 400px;
+    max-width: calc(100% - 32px);
+    box-sizing: border-box;
+    margin: 80px auto;
+    padding: 40px;
+    background: rgba(0, 0, 0, 0.8);
+    border-radius: 12px;
+    color: #daa520;
+    animation: fadeIn 1s ease-in-out;
+}
+
+.login-container h1 {
+    text-align: center;
+    color: #daa520;
+    margin-bottom: 8px;
+    letter-spacing: 2px;
+}
+
+.seller-tag {
+    margin: 0 0 30px;
+    color: #dbba78;
+    font-size: 18px;
+    letter-spacing: 1px;
+    text-align: center;
+    font-family: 'Times New Roman', serif;
+}
+
+.login-container label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+.login-container input[type="text"],
+.login-container input[type="password"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    margin-bottom: 20px;
+    border: none;
+    border-radius: 6px;
+    background: #dbba78;
+    color: #000;
+    font-family: 'Times New Roman', serif;
+    font-size: 16px;
+    transition: all 0.3s ease;
+}
+
+.login-container input[type="text"]:focus,
+.login-container input[type="password"]:focus {
+    background: #f2d8a8;
+    outline: none;
+    box-shadow: 0 0 8px #daa520;
+}
+
+.login-container input[type="checkbox"] {
+    margin-right: 8px;
+}
+
+.login-container a {
+    color: #ccc;
+    text-decoration: none;
+    font-size: 14px;
+    position: relative;
+    transition: color 0.3s ease;
+}
+
+.login-container a::after {
+    content: "";
+    position: absolute;
+    width: 0;
+    height: 2px;
+    display: block;
+    background: #daa520;
+    transition: width 0.3s;
+    bottom: -3px;
+    left: 0;
+}
+
+.login-container a:hover {
+    color: #daa520;
+}
+
+.login-container a:hover::after {
+    width: 100%;
+}
+
+.login-container button {
+    width: 100%;
+    padding: 12px;
+    background: #dbba78;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-top: 15px;
+    font-size: 16px;
+    font-family: 'Times New Roman', serif;
+    font-weight: bold;
+    transition: all 0.3s ease;
+}
+
+.login-container button:hover {
+    background: #f2d8a8;
+    transform: scale(1.05);
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+}
+
+.extra-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+.extra-options label {
+    margin: 0;
+}
+
+.login-container p {
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 14px;
+    text-align: center;
+}
+
+.login-error {
+    margin: -8px 0 16px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: rgba(219, 74, 57, 0.15);
+    border: 1px solid #db4a39;
+    color: #ff9d90;
+    text-align: left !important;
+}
+
+/* The hidden attribute must win over the display rules above */
+.login-error[hidden] {
+    display: none;
+}
+
+.switch-role {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(218, 165, 32, 0.35);
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-20px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
