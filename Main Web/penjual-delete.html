@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Products - Atelier</title>
+  <link rel="stylesheet" href="penjual-delete-product.css">
+</head>
+<body>
+  <div class="manage-container">
+    <div class="top-bar">
+      <h1><u>ATELIER</u></h1>
+      <nav>
+        <a href="products.html">View store</a>
+        <a href="#" id="logoutLink">Log out</a>
+      </nav>
+    </div>
+
+    <p class="page-tag">Manage products</p>
+
+    <div class="tools">
+      <p id="summary" aria-live="polite">Loading products...</p>
+      <input type="text" id="search" placeholder="Search by name" autocomplete="off">
+    </div>
+
+    <ul id="productList" class="product-list"></ul>
+
+    <p id="emptyMessage" class="empty" hidden></p>
+
+    <div class="footer-tools">
+      <button type="button" id="restoreAll" class="restore-btn" hidden>Restore all deleted products</button>
+    </div>
+  </div>
+
+  <dialog id="confirmDialog">
+    <form method="dialog">
+      <h2>Delete this product?</h2>
+      <p id="confirmText"></p>
+      <div class="dialog-actions">
+        <button value="cancel" class="btn-keep" autofocus>Keep product</button>
+        <button value="delete" class="btn-delete">Delete product</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+
+    var DELETED_KEY = "atelier_deleted_products";
+
+    var allProducts = [];
+    var deleted = loadDeleted();
+    var pendingTitle = null;
+    var toastTimer = null;
+
+    var list = document.getElementById("productList");
+    var summary = document.getElementById("summary");
+    var emptyMessage = document.getElementById("emptyMessage");
+    var search = document.getElementById("search");
+    var dialog = document.getElementById("confirmDialog");
+    var confirmText = document.getElementById("confirmText");
+    var toast = document.getElementById("toast");
+    var restoreBtn = document.getElementById("restoreAll");
+
+    function loadDeleted() {
+      try {
+        var saved = JSON.parse(localStorage.getItem(DELETED_KEY));
+        if (Array.isArray(saved)) return saved;
+      } catch (e) { /* use empty list */ }
+      return [];
+    }
+
+    function saveDeleted() {
+      localStorage.setItem(DELETED_KEY, JSON.stringify(deleted));
+    }
+
+    fetch("products.html")
+      .then(function (res) {
+        if (!res.ok) throw new Error("Could not load products.html");
+        return res.text();
+      })
+      .then(function (html) {
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        doc.querySelectorAll(".box-container > .box").forEach(function (box) {
+          var h3 = box.querySelector(".content h3");
+          var price = box.querySelector(".content .price");
+          var img = box.querySelector(".image img");
+          if (!h3) return;
+          allProducts.push({
+            title: h3.textContent.trim(),
+            price: price ? price.textContent.trim() : "",
+            image: img ? img.getAttribute("src") : ""
+          });
+        });
+        render();
+      })
+      .catch(function () {
+        summary.textContent = "Products could not be loaded.";
+        emptyMessage.textContent = "Open this page with Live Server (not by double-clicking the file) so it can read products.html.";
+        emptyMessage.hidden = false;
+      });
+
+    function render() {
+      var q = search.value.trim().toLowerCase();
+      var remaining = allProducts.filter(function (p) {
+        return deleted.indexOf(p.title) === -1;
+      });
+      var shown = remaining.filter(function (p) {
+        return p.title.toLowerCase().indexOf(q) !== -1;
+      });
+
+      list.innerHTML = "";
+      shown.forEach(function (p) {
+        var li = document.createElement("li");
+        li.className = "product-row";
+
+        var thumb = document.createElement("div");
+        thumb.className = "thumb";
+        var mono = document.createElement("span");
+        mono.textContent = p.title.charAt(0);
+        thumb.appendChild(mono);
+        if (p.image) {
+          var img = document.createElement("img");
+          img.alt = "";
+          img.addEventListener("load", function () { mono.hidden = true; });
+          img.addEventListener("error", function () { img.remove(); });
+          img.src = p.image;
+          thumb.appendChild(img);
+        }
+
+        var info = document.createElement("div");
+        info.className = "info";
+        var name = document.createElement("h3");
+        name.textContent = p.title;
+        info.appendChild(name);
+
+        var price = document.createElement("div");
+        price.className = "price";
+        price.textContent = p.price;
+
+        var btn = document.createElement("button");
+        btn.className = "row-delete";
+        btn.textContent = "Delete";
+        btn.setAttribute("aria-label", "Delete " + p.title);
+        btn.addEventListener("click", function () { askDelete(p.title); });
+
+        li.appendChild(thumb);
+        li.appendChild(info);
+        li.appendChild(price);
+        li.appendChild(btn);
+        list.appendChild(li);
+      });
+
+      summary.textContent = remaining.length + (remaining.length === 1 ? " product" : " products") + " in your store";
+      restoreBtn.hidden = deleted.length === 0;
+
+      if (shown.length === 0) {
+        emptyMessage.textContent = remaining.length === 0
+          ? "Your store has no products."
+          : "No product matches your search.";
+        emptyMessage.hidden = false;
+      } else {
+        emptyMessage.hidden = true;
+      }
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toast.hidden = true; }, 3500);
+    }
+
+    function askDelete(title) {
+      pendingTitle = title;
+      confirmText.textContent = title + " will be removed from your store. This cannot be undone.";
+      dialog.showModal();
+    }
+
+    dialog.addEventListener("close", function () {
+      if (dialog.returnValue === "delete" && pendingTitle !== null) {
+        if (deleted.indexOf(pendingTitle) === -1) deleted.push(pendingTitle);
+        saveDeleted();
+        render();
+        showToast(pendingTitle + " deleted");
+      }
+      pendingTitle = null;
+    });
+
+    restoreBtn.addEventListener("click", function () {
+      deleted = [];
+      saveDeleted();
+      render();
+      showToast("All products restored");
+    });
+
+    search.addEventListener("input", render);
+
+    document.getElementById("logoutLink").addEventListener("click", function (e) {
+      e.preventDefault();
+      localStorage.removeItem("atelier_user_role");
+      window.location.href = "login.html";
+    });
+  </script>
+</body>
+</html>
