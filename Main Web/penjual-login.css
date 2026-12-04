@@ -149,7 +149,6 @@ body {
     text-align: left !important;
 }
 
-/* The hidden attribute must win over the display rules above */
 .login-error[hidden] {
     display: none;
 }

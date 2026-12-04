@@ -57,12 +57,10 @@
       }
       error.hidden = true;
 
-      // Same keys as login.html, so the rest of the site recognises the seller
       localStorage.setItem("atelier_user_role", "seller");
       localStorage.setItem("atelier_user_email", email);
       localStorage.setItem("atelier_seller_email", remember ? email : "");
 
-      // Same destination login.html uses for sellers
       window.location.href = "login.html";
     }
   </script>
