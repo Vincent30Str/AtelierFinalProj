@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seller – Shipping Info</title>
+<style>
+  :root{--bg:#0e0d0b;--panel:#181613;--line:#2e2a22;--gold:#daa520;--text:#f1ead9;--muted:#a39a85;--ok:#6fbf73;--warn:#e0a030;--blue:#6fa8dc}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Times New Roman',Times,serif;font-size:16px;line-height:1.5;padding:20px;max-width:1000px;margin:auto}
+  h1{font-size:2rem;color:var(--gold);font-weight:normal}
+  .sub{color:var(--muted);margin-bottom:18px}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  input,select,textarea,button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:9px 11px}
+  input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+  .bar input{flex:1;min-width:180px}
+  button{cursor:pointer}
+  .btn-gold{background:var(--gold);color:#000;font-weight:bold;border-color:var(--gold)}
+  .order{display:grid;grid-template-columns:96px 1fr;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:12px}
+  .order img{width:96px;height:96px;object-fit:cover;border-radius:4px;background:#000}
+  .order h3{font-size:1.1rem}
+  .meta{color:var(--muted);font-size:.92rem}
+  .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+  .badge{padding:2px 10px;border-radius:99px;font-size:.85rem;border:1px solid currentColor;white-space:nowrap}
+  .Pending{color:var(--muted)}.Packed{color:var(--warn)}.Shipped{color:var(--blue)}.Delivered{color:var(--ok)}
+  .ship{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 16px;font-size:.95rem}
+  .ship b{display:block;color:var(--muted);font-weight:normal;font-size:.82rem}
+  .actions{margin-top:12px;display:flex;gap:8px}
+  .empty{text-align:center;color:var(--muted);padding:50px 10px;border:1px dashed var(--line);border-radius:6px}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal{background:var(--panel);border:1px solid var(--gold);border-radius:6px;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:20px}
+  .modal h2{color:var(--gold);font-weight:normal;margin-bottom:12px}
+  label{display:block;margin:10px 0 4px;color:var(--muted);font-size:.9rem}
+  .modal input,.modal select,.modal textarea{width:100%}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .log{margin-top:14px;font-size:.88rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--gold);color:#000;font-weight:bold;padding:12px 20px;border-radius:5px;display:none;z-index:99}
+  @media(max-width:520px){.order{grid-template-columns:72px 1fr}.order img{width:72px;height:72px}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <h1>Shipping Info</h1>
+  <p class="sub">View and update the shipping information for each order.</p>
+
+  <div class="bar">
+    <input id="search" type="search" placeholder="Search product, recipient, or tracking number">
+    <select id="filter">
+      <option value="">All statuses</option>
+      <option>Pending</option><option>Packed</option><option>Shipped</option><option>Delivered</option>
+    </select>
+    <button class="btn-gold" id="syncBtn">Load from cart</button>
+  </div>
+
+  <div id="list"></div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <h2 id="mTitle">Update shipping</h2>
+      <div class="two">
+        <div><label for="fBuyer">Recipient name</label><input id="fBuyer"></div>
+        <div><label for="fPhone">Phone number</label><input id="fPhone" type="tel"></div>
+      </div>
+      <label for="fAddress">Shipping address</label>
+      <textarea id="fAddress" rows="2"></textarea>
+      <div class="two">
+        <div>
+          <label for="fCourier">Courier</label>
+          <select id="fCourier">
+            <option value="">– Select courier –</option>
+            <option>DHL Express</option><option>FedEx</option><option>UPS</option>
+            <option>JNE</option><option>J&amp;T</option><option>SiCepat</option><option>Private courier (armored)</option>
+          </select>
+        </div>
+        <div><label for="fTrack">Tracking number</label><input id="fTrack"></div>
+      </div>
+      <div class="two">
+        <div><label for="fDate">Ship date</label><input id="fDate" type="date"></div>
+        <div>
+          <label for="fStatus">Status</label>
+          <select id="fStatus"><option>Pending</option><option>Packed</option><option>Shipped</option><option>Delivered</option></select>
+        </div>
+      </div>
+      <label for="fNote">Notes</label>
+      <textarea id="fNote" rows="2" placeholder="e.g. insured, signature required"></textarea>
+      <div class="log" id="mLog"></div>
+      <div class="actions">
+        <button class="btn-gold" id="saveBtn">Save changes</button>
+        <button id="cancelBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  const KEY = "orders";
+  const $ = id => document.getElementById(id);
+  let orders = load();
+  let editingId = null;
+
+  function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }
+  function save(){ localStorage.setItem(KEY, JSON.stringify(orders)); }
+  function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function toast(msg){ const t=$("toast"); t.textContent=msg; t.style.display="block"; setTimeout(()=>t.style.display="none",2000); }
+  function fmtDate(d){ return d ? new Date(d).toLocaleDateString("en-US",{day:"numeric",month:"short",year:"numeric"}) : "–"; }
+
+  // Create orders from cart items (localStorage "cart" from the products page)
+  function syncFromCart(){
+    let cart = [];
+    try { cart = JSON.parse(localStorage.getItem("cart")) || []; } catch {}
+    if (!cart.length) return toast("Cart is empty");
+    cart.forEach(item => {
+      orders.push({
+        id: "ORD-" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2,5).toUpperCase(),
+        title: item.title, price: item.price, image: item.image,
+        createdAt: new Date().toISOString(),
+        shipping: { buyer:"", phone:"", address:"", courier:"", tracking:"", shipDate:"", status:"Pending", note:"" },
+        history: [{ status:"Pending", at:new Date().toISOString() }]
+      });
+    });
+    localStorage.removeItem("cart");
+    save(); render();
+    toast(cart.length + " order(s) added");
+  }
+
+  function render(){
+    const q = $("search").value.trim().toLowerCase();
+    const f = $("filter").value;
+    const rows = orders.filter(o => {
+      const s = o.shipping;
+      const hay = [o.title, o.id, s.buyer, s.tracking, s.courier].join(" ").toLowerCase();
+      return (!q || hay.includes(q)) && (!f || s.status === f);
+    });
+    if (!rows.length){
+      $("list").innerHTML = '<div class="empty">' + (orders.length
+        ? 'No matching orders.'
+        : 'No orders yet. Add products to the cart, then press “Load from cart”.') + '</div>';
+      return;
+    }
+    $("list").innerHTML = rows.map(o => {
+      const s = o.shipping;
+      return `
+      <article class="order">
+        <img src="${esc(o.image)}" alt="">
+        <div>
+          <div class="row">
+            <div><h3>${esc(o.title)}</h3><div class="meta">${esc(o.id)} · ${esc(o.price)}</div></div>
+            <span class="badge ${esc(s.status)}">${esc(s.status)}</span>
+          </div>
+          <div class="ship">
+            <div><b>Recipient</b>${esc(s.buyer) || "–"}</div>
+            <div><b>Phone</b>${esc(s.phone) || "–"}</div>
+            <div><b>Courier</b>${esc(s.courier) || "–"}</div>
+            <div><b>Tracking number</b>${esc(s.tracking) || "–"}</div>
+            <div><b>Ship date</b>${fmtDate(s.shipDate)}</div>
+            <div style="grid-column:1/-1"><b>Address</b>${esc(s.address) || "–"}</div>
+            ${s.note ? `<div style="grid-column:1/-1"><b>Notes</b>${esc(s.note)}</div>` : ""}
+          </div>
+          <div class="actions"><button class="btn-gold" data-edit="${esc(o.id)}">Update shipping</button></div>
+        </div>
+      </article>`;
+    }).join("");
+  }
+
+  function openEdit(id){
+    const o = orders.find(x => x.id === id); if (!o) return;
+    editingId = id; const s = o.shipping;
+    $("mTitle").textContent = "Update shipping · " + o.id;
+    $("fBuyer").value = s.buyer; $("fPhone").value = s.phone; $("fAddress").value = s.address;
+    $("fCourier").value = s.courier; $("fTrack").value = s.tracking;
+    $("fDate").value = s.shipDate; $("fStatus").value = s.status; $("fNote").value = s.note;
+    $("mLog").innerHTML = "<b>Status history</b><br>" + o.history.slice().reverse()
+      .map(h => esc(h.status) + " – " + new Date(h.at).toLocaleString("en-US")).join("<br>");
+    $("overlay").style.display = "flex";
+    $("fBuyer").focus();
+  }
+  function closeEdit(){ $("overlay").style.display = "none"; editingId = null; }
+
+  function saveEdit(){
+    const o = orders.find(x => x.id === editingId); if (!o) return;
+    const status = $("fStatus").value;
+    if ((status === "Shipped" || status === "Delivered") && (!$("fCourier").value || !$("fTrack").value.trim())){
+      return toast("Enter courier and tracking number first");
+    }
+    if (status !== o.shipping.status) o.history.push({ status, at: new Date().toISOString() });
+    o.shipping = {
+      buyer: $("fBuyer").value.trim(), phone: $("fPhone").value.trim(), address: $("fAddress").value.trim(),
+      courier: $("fCourier").value, tracking: $("fTrack").value.trim(),
+      shipDate: $("fDate").value, status, note: $("fNote").value.trim()
+    };
+    save(); render(); closeEdit(); toast("Shipping info updated");
+  }
+
+  $("list").addEventListener("click", e => { const b = e.target.closest("[data-edit]"); if (b) openEdit(b.dataset.edit); });
+  $("saveBtn").onclick = saveEdit;
+  $("cancelBtn").onclick = closeEdit;
+  $("overlay").addEventListener("click", e => { if (e.target === $("overlay")) closeEdit(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeEdit(); });
+  $("search").addEventListener("input", render);
+  $("filter").addEventListener("change", render);
+  $("syncBtn").onclick = syncFromCart;
+
+  render();
+</script>
+</body>
+</html>
