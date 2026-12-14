@@ -25,13 +25,14 @@ render_header('Seller dashboard');
 ?>
 <div class="dashboard-title">
   <div><p class="eyebrow">ATELIER SELLER</p><h1>Seller dashboard</h1></div>
-  <div class="dashboard-links"><a class="button" href="/seller/products.php">Add product</a><a class="button secondary" href="/seller/accounts.php">Create seller account</a></div>
+  <div class="dashboard-links"><a class="button" href="/seller/products.php">Manage products</a><a class="button secondary" href="/seller/accounts.php?role=seller">Create seller account</a><a class="button secondary" href="/seller/accounts.php?role=user">Create buyer account</a></div>
 </div>
 <h2>Customer orders</h2>
 <?php if (!$orders): ?><p class="empty-state">No customer orders yet.</p><?php endif; ?>
 <?php foreach ($orders as $order): ?>
   <article class="order-card">
     <div class="order-heading"><h3>Order #<?= (int)$order['id'] ?></h3><span class="status"><?= h(str_replace('_', ' ', $order['status'])) ?></span></div>
+    <p><strong>Receipt number:</strong> <?= h(receipt_number((int)$order['id'])) ?></p>
     <p><strong>Customer:</strong> <?= h($order['recipient_name']) ?> (<?= h($order['email']) ?>)</p>
     <p><strong>Ship to:</strong> <?= nl2br(h($order['shipping_address'])) ?></p>
     <p><strong>Courier:</strong> <?= h($order['courier']) ?> · <strong>Total:</strong> <?= h(money((float)$order['total'])) ?></p>

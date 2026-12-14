@@ -95,7 +95,7 @@ function render_header(string $title): void
     </head>
     <body>
     <header class="site-header">
-      <a class="brand" href="/html/products.php">ATELIER</a>
+      <a class="brand" href="/">ATELIER</a>
       <nav aria-label="Main navigation">
         <a href="/html/products.php">Collections</a>
         <?php if ($user && $user['role'] === 'user'): ?>
@@ -134,4 +134,9 @@ function render_footer(): void
 function money(float $amount): string
 {
     return '$' . number_format($amount, 2);
+}
+
+function receipt_number(int $orderId): string
+{
+    return 'AT-' . str_pad((string)$orderId, 8, '0', STR_PAD_LEFT);
 }

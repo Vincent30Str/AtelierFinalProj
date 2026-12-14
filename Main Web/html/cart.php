@@ -11,6 +11,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash('Item removed from your cart.');
         redirect('/html/cart.php');
     }
+    if ($action === 'remove_wishlist') {
+        $id = (int)($_POST['product_id'] ?? 0);
+        $_SESSION['wishlist'] = array_values(array_filter(
+            $_SESSION['wishlist'] ?? [],
+            static fn($productId): bool => (int)$productId !== $id
+        ));
+        flash('Item removed from your wishlist.');
+        redirect('/html/cart.php');
+    }
+    if ($action === 'wishlist_to_cart') {
+        $id = filter_var($_POST['product_id'] ?? null, FILTER_VALIDATE_INT);
+        $available = $pdo->prepare('SELECT id FROM products WHERE id = ? AND is_active = 1');
+        $available->execute([$id]);
+        if (!$id || !$available->fetch()) {
+            flash('That product is unavailable.', 'error');
+        } else {
+            $_SESSION['cart'] ??= [];
+            $_SESSION['cart'][$id] = min(99, (int)($_SESSION['cart'][$id] ?? 0) + 1);
+            $_SESSION['wishlist'] = array_values(array_filter(
+                $_SESSION['wishlist'] ?? [],
+                static fn($productId): bool => (int)$productId !== $id
+            ));
+            flash('Wishlist item added to your cart.');
+        }
+        redirect('/html/cart.php');
+    }
     if ($action === 'checkout') {
         $name = trim((string)($_POST['recipient_name'] ?? ''));
         $address = trim((string)($_POST['shipping_address'] ?? ''));
@@ -65,7 +91,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $cart = $_SESSION['cart'] ?? [];
+$wishlist = array_map('intval', $_SESSION['wishlist'] ?? []);
 $items = [];
+$wishlistItems = [];
 $subtotal = 0.0;
 if ($cart) {
     $ids = array_map('intval', array_keys($cart));
@@ -77,9 +105,42 @@ if ($cart) {
         $subtotal += (float)$item['price'] * (int)$cart[$item['id']];
     }
 }
+$wishlist = array_values(array_diff($wishlist, array_map(static fn($item): int => (int)$item['id'], $items)));
+if ($wishlist) {
+    $ids = array_values(array_unique($wishlist));
+    $placeholders = implode(',', array_fill(0, count($ids), '?'));
+    $statement = $pdo->prepare("SELECT id, name, price, image_path FROM products WHERE is_active = 1 AND id IN ({$placeholders})");
+    $statement->execute($ids);
+    $wishlistItems = $statement->fetchAll();
+    $wishlist = array_map(static fn($item): int => (int)$item['id'], $wishlistItems);
+    $_SESSION['wishlist'] = $wishlist;
+}
 render_header('Your cart');
 ?>
 <h1>Your shopping cart</h1>
+<section class="wishlist-section">
+  <h2>Your wishlist</h2>
+  <?php if (!$wishlistItems): ?><p class="empty-state">No saved products yet. Add items from the <a href="/html/products.php">collection</a>.</p><?php endif; ?>
+  <?php foreach ($wishlistItems as $item): ?>
+    <article class="cart-item">
+      <img src="<?= h($item['image_path']) ?>" alt="">
+      <div><h2><?= h($item['name']) ?></h2><p><?= h(money((float)$item['price'])) ?></p></div>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="<?= h(csrf_token()) ?>">
+        <input type="hidden" name="action" value="wishlist_to_cart">
+        <input type="hidden" name="product_id" value="<?= (int)$item['id'] ?>">
+        <button class="button" type="submit">Move to cart</button>
+      </form>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="<?= h(csrf_token()) ?>">
+        <input type="hidden" name="action" value="remove_wishlist">
+        <input type="hidden" name="product_id" value="<?= (int)$item['id'] ?>">
+        <button class="button secondary" type="submit">Remove</button>
+      </form>
+    </article>
+  <?php endforeach; ?>
+</section>
+<h2>Cart items</h2>
 <?php if (!$items): ?>
   <p class="empty-state">Your cart is empty. <a href="/html/products.php">Explore the collection</a>.</p>
 <?php else: ?>

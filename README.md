@@ -21,8 +21,8 @@ The storefront and seller dashboard run on PHP 8.1+ with PDO MySQL and MySQL 8+.
    UPDATE users SET role = 'seller' WHERE email = 'seller@example.com';
    ```
 
-   Sign in with that account. The seller dashboard can add products, create more seller accounts, review customer payment confirmations, and confirm shipping.
+   Sign in with that account. The seller dashboard can add, edit, and delete products; create buyer or seller accounts; review customer payment confirmations; and confirm shipping.
 
-Customers add items to their session cart, provide shipping details, and confirm that they submitted payment at checkout. This project does not process real payments: the seller must verify receipt and select **Confirm payment** before the customer's status becomes **Payment confirmed**. Selecting **Confirm shipping** changes it to **In delivery**.
+Customers can save products to a session wishlist (shown on the cart page), add items to their session cart, provide shipping details, and confirm that they submitted payment at checkout. Each order has a receipt number derived from its permanent order ID, shown to both the buyer and seller. This project does not process real payments: the seller must verify receipt and select **Confirm payment** before the customer's status becomes **Payment confirmed**. Selecting **Confirm shipping** changes it to **In delivery**.
 
 Product image uploads are limited to JPG, PNG, or WebP files up to 5 MB and are stored in `Main Web/uploads`.

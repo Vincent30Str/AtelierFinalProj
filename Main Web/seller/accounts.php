@@ -2,6 +2,8 @@
 require dirname(__DIR__) . '/html/includes/bootstrap.php';
 require_role('seller');
 
+$role = ($_GET['role'] ?? 'seller') === 'user' ? 'user' : 'seller';
+$roleLabel = $role === 'user' ? 'buyer' : 'seller';
 $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
@@ -19,10 +21,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if (!$errors) {
         try {
-            $statement = $pdo->prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, "seller")');
-            $statement->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT)]);
-            flash('Seller account created. They can now log in with their email and password.');
-            redirect('/seller/accounts.php');
+            $statement = $pdo->prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)');
+            $statement->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT), $role]);
+            flash(ucfirst($roleLabel) . ' account created. They can now log in with their email and password.');
+            redirect('/seller/accounts.php?role=' . $role);
         } catch (PDOException $exception) {
             if ($exception->getCode() === '23000') {
                 $errors[] = 'An account already uses that email address.';
@@ -33,19 +35,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-render_header('Create seller account');
+render_header('Create ' . $roleLabel . ' account');
 ?>
 <p><a href="/seller/">← Seller dashboard</a></p>
 <section class="auth-card">
-  <h1>Create another seller account</h1>
-  <p>Only a signed-in seller can create seller accounts.</p>
+  <h1>Create a <?= h($roleLabel) ?> account</h1>
+  <p>Only a signed-in seller can create accounts from here.</p>
+  <p><a href="/seller/accounts.php?role=seller">Create seller</a> · <a href="/seller/accounts.php?role=user">Create buyer</a></p>
   <?php foreach ($errors as $error): ?><div class="notice error"><?= h($error) ?></div><?php endforeach; ?>
   <form method="post">
     <input type="hidden" name="csrf_token" value="<?= h(csrf_token()) ?>">
     <label>Full name<input name="name" maxlength="120" required></label>
     <label>Email<input type="email" name="email" maxlength="190" required></label>
     <label>Password (at least 8 characters)<input type="password" name="password" minlength="8" required></label>
-    <button class="button" type="submit">Create seller account</button>
+    <button class="button" type="submit">Create <?= h($roleLabel) ?> account</button>
   </form>
 </section>
 <?php render_footer(); ?>

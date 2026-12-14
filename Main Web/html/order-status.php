@@ -14,6 +14,7 @@ render_header('My orders');
 <?php foreach ($orders as $order): ?>
   <article class="order-card">
     <div class="order-heading"><h2>Order #<?= (int)$order['id'] ?></h2><span class="status"><?= h($order['status'] === 'awaiting_payment' ? 'Awaiting payment confirmation' : ($order['status'] === 'payment_confirmed' ? 'Payment confirmed' : 'In delivery')) ?></span></div>
+    <p><strong>Receipt number:</strong> <?= h(receipt_number((int)$order['id'])) ?></p>
     <p><strong>Recipient:</strong> <?= h($order['recipient_name']) ?></p>
     <p><strong>Shipping address:</strong> <?= nl2br(h($order['shipping_address'])) ?></p>
     <p><strong>Courier:</strong> <?= h($order['courier']) ?></p>
