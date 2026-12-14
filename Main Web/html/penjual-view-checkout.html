@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checked-out Products - Atelier</title>
+  <link rel="stylesheet" href="penjual-view-checkout.css">
+</head>
+<body>
+  <div class="manage-container">
+    <div class="top-bar">
+      <h1><u>ATELIER</u></h1>
+      <nav>
+        <a href="penjual-delete-product.html">Manage products</a>
+        <a href="products.html">View store</a>
+        <a href="#" id="logoutLink">Log out</a>
+      </nav>
+    </div>
+
+    <p class="page-tag">Checked-out products</p>
+
+    <div class="stats">
+      <div class="stat"><span class="stat-label">Orders</span><span class="stat-value" id="statOrders">0</span></div>
+      <div class="stat"><span class="stat-label">Awaiting shipment</span><span class="stat-value" id="statPending">0</span></div>
+      <div class="stat"><span class="stat-label">Total value</span><span class="stat-value" id="statValue">$0</span></div>
+    </div>
+
+    <div class="tools">
+      <p id="summary" aria-live="polite">Loading orders...</p>
+      <div class="tool-inputs">
+        <select id="statusFilter" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          <option>Pending</option>
+          <option>Packed</option>
+          <option>Shipped</option>
+          <option>Delivered</option>
+        </select>
+        <input type="text" id="search" placeholder="Search by product or order ID" autocomplete="off">
+      </div>
+    </div>
+
+    <ul id="orderList" class="product-list"></ul>
+
+    <p id="emptyMessage" class="empty" hidden></p>
+  </div>
+
+  <dialog id="detailDialog">
+    <form method="dialog">
+      <h2 id="dTitle"></h2>
+      <div class="detail-grid" id="dGrid"></div>
+      <div class="dialog-actions">
+        <a href="seller-shipping-info.html" class="btn-link">Update shipping</a>
+        <button value="close" class="btn-keep" autofocus>Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    // Orders are stored by the shipping page / checkout under this localStorage key.
+    // Each order: { id, title, price, image, createdAt, shipping: { status, buyer, ... } }
+    var ORDERS_KEY = "orders";
+
+    var orders = loadOrders();
+
+    var list = document.getElementById("orderList");
+    var summary = document.getElementById("summary");
+    var emptyMessage = document.getElementById("emptyMessage");
+    var search = document.getElementById("search");
+    var statusFilter = document.getElementById("statusFilter");
+    var dialog = document.getElementById("detailDialog");
+
+    function loadOrders() {
+      try {
+        var saved = JSON.parse(localStorage.getItem(ORDERS_KEY));
+        if (Array.isArray(saved)) return saved;
+      } catch (e) { /* use empty list */ }
+      return [];
+    }
+
+    // "$300.000", "$51,692" and "$2.000.000" -> number of digits only
+    function toNumber(price) {
+      return parseInt(String(price || "").replace(/\D/g, ""), 10) || 0;
+    }
+
+    function formatMoney(n) {
+      return "$" + n.toLocaleString("en-US");
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "-";
+      var d = new Date(iso);
+      return isNaN(d) ? "-" : d.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
+    }
+
+    function statusOf(o) {
+      return (o.shipping && o.shipping.status) || "Pending";
+    }
+
+    function el(tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function renderStats() {
+      var pending = orders.filter(function (o) { return statusOf(o) === "Pending" || statusOf(o) === "Packed"; }).length;
+      var total = orders.reduce(function (sum, o) { return sum + toNumber(o.price); }, 0);
+      document.getElementById("statOrders").textContent = orders.length;
+      document.getElementById("statPending").textContent = pending;
+      document.getElementById("statValue").textContent = formatMoney(total);
+    }
+
+    function render() {
+      var q = search.value.trim().toLowerCase();
+      var f = statusFilter.value;
+
+      var shown = orders.filter(function (o) {
+        var hay = ((o.title || "") + " " + (o.id || "")).toLowerCase();
+        return hay.indexOf(q) !== -1 && (!f || statusOf(o) === f);
+      }).sort(function (a, b) {
+        return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+      });
+
+      list.innerHTML = "";
+      shown.forEach(function (o) {
+        var li = el("li", "product-row");
+
+        var thumb = el("div", "thumb");
+        var mono = el("span", "", (o.title || "?").charAt(0));
+        thumb.appendChild(mono);
+        if (o.image) {
+          var img = document.createElement("img");
+          img.alt = "";
+          img.addEventListener("load", function () { mono.hidden = true; });
+          img.addEventListener("error", function () { img.remove(); });
+          img.src = o.image;
+          thumb.appendChild(img);
+        }
+
+        var info = el("div", "info");
+        info.appendChild(el("h3", "", o.title || "Untitled product"));
+        info.appendChild(el("p", "meta", (o.id || "-") + " · " + formatDate(o.createdAt)));
+
+        var price = el("div", "price", o.price || "");
+        var status = statusOf(o);
+        var badge = el("span", "badge " + status, status);
+
+        var btn = el("button", "row-view", "View");
+        btn.setAttribute("aria-label", "View details of " + (o.title || "order"));
+        btn.addEventListener("click", function () { openDetails(o); });
+
+        li.appendChild(thumb);
+        li.appendChild(info);
+        li.appendChild(price);
+        li.appendChild(badge);
+        li.appendChild(btn);
+        list.appendChild(li);
+      });
+
+      summary.textContent = shown.length + (shown.length === 1 ? " order" : " orders") + " shown";
+      renderStats();
+
+      if (shown.length === 0) {
+        emptyMessage.textContent = orders.length === 0
+          ? "No products have been checked out yet."
+          : "No order matches your search.";
+        emptyMessage.hidden = false;
+      } else {
+        emptyMessage.hidden = true;
+      }
+    }
+
+    function openDetails(o) {
+      var s = o.shipping || {};
+      document.getElementById("dTitle").textContent = o.title || "Order";
+      var rows = [
+        ["Order ID", o.id],
+        ["Ordered on", formatDate(o.createdAt)],
+        ["Price", o.price],
+        ["Status", statusOf(o)],
+        ["Recipient", s.buyer],
+        ["Phone", s.phone],
+        ["Address", s.address],
+        ["Courier", s.courier],
+        ["Tracking number", s.tracking],
+        ["Ship date", s.shipDate ? formatDate(s.shipDate) : ""],
+        ["Notes", s.note]
+      ];
+      var grid = document.getElementById("dGrid");
+      grid.innerHTML = "";
+      rows.forEach(function (r) {
+        var item = el("div", "detail-item");
+        item.appendChild(el("span", "detail-label", r[0]));
+        item.appendChild(el("span", "detail-value", r[1] || "-"));
+        grid.appendChild(item);
+      });
+      dialog.showModal();
+    }
+
+    search.addEventListener("input", render);
+    statusFilter.addEventListener("change", render);
+
+    document.getElementById("logoutLink").addEventListener("click", function (e) {
+      e.preventDefault();
+      localStorage.removeItem("atelier_user_role");
+      window.location.href = "login.html";
+    });
+
+    render();
+  </script>
+</body>
+</html>
